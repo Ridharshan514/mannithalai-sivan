@@ -1,0 +1,31 @@
+# -------------------------------------------------------------
+# Uploads Directory Security Hardening
+# Prevents execution of any server-side scripts or executables.
+# -------------------------------------------------------------
+
+# Disable PHP execution
+<IfModule mod_php.c>
+    php_flag engine off
+</IfModule>
+<IfModule mod_php7.c>
+    php_flag engine off
+</IfModule>
+<IfModule mod_php8.c>
+    php_flag engine off
+</IfModule>
+
+# Remove script handlers
+RemoveHandler .php .phtml .php3 .php4 .php5 .php7 .php8 .pl .py .cgi .sh
+SetHandler default-handler
+
+# Strictly deny any script or binary extensions
+<FilesMatch "(?i)\.(php|phtml|php[0-9]|phps|pl|py|cgi|sh|exe|bat|cmd|dll|bin|phar)$">
+    Order allow,deny
+    Deny from all
+</FilesMatch>
+
+# Allow only standard media files
+<FilesMatch "(?i)\.(jpg|jpeg|png|gif|webp|svg|ico|mp4|webm|pdf)$">
+    Order allow,deny
+    Allow from all
+</FilesMatch>

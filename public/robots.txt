@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /admin-panel/
+Disallow: /api/
+Disallow: /backend/
+
+Sitemap: https://manniththalaisivan.com/sitemap.xml

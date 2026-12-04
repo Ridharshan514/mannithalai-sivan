@@ -1,0 +1,73 @@
+# ----------------------------------------------------------------------
+# Namecheap cPanel Apache Configuration — Manniththalai Sivan Kovil
+# SPA Routing + API + Secret Admin Protection + Scanner 404
+# ----------------------------------------------------------------------
+
+DirectoryIndex index.html index.php
+
+# Security Headers
+<IfModule mod_headers.c>
+    Header set X-Content-Type-Options "nosniff"
+    Header set X-Frame-Options "SAMEORIGIN"
+    Header set X-XSS-Protection "1; mode=block"
+    Header set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteBase /
+
+    # 1. Allow API and Admin Panel direct routing immediately
+    RewriteRule ^api/ - [L]
+    RewriteRule ^admin-panel/ - [L]
+
+    # 2. Block common bot and hacker scanner paths (return true 404)
+    RewriteRule ^(admin|wp-admin|login|dashboard|administrator|wp-login\.php|xmlrpc\.php)(/.*)?$ - [R=404,L]
+
+    # 3. Allow direct access to existing files, directories, and uploads
+    RewriteCond %{REQUEST_FILENAME} -f [OR]
+    RewriteCond %{REQUEST_FILENAME} -d
+    RewriteRule ^ - [L]
+
+    # 4. SPA Fallback: All other requests route to index.html
+    RewriteRule ^ index.html [L]
+</IfModule>
+
+# ----------------------------------------------------------------------
+# MIME Types
+# ----------------------------------------------------------------------
+<IfModule mod_mime.c>
+    AddType video/mp4 .mp4
+    AddType video/webm .webm
+    AddType image/webp .webp
+    AddType font/woff2 .woff2
+    AddType font/woff .woff
+    AddType application/manifest+json .webmanifest
+</IfModule>
+
+# ----------------------------------------------------------------------
+# Gzip / Deflate Compression
+# ----------------------------------------------------------------------
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE text/html text/plain text/xml text/css text/javascript
+    AddOutputFilterByType DEFLATE application/javascript application/x-javascript application/json
+    AddOutputFilterByType DEFLATE application/xml application/xhtml+xml application/rss+xml
+    AddOutputFilterByType DEFLATE image/svg+xml font/woff font/woff2
+</IfModule>
+
+# ----------------------------------------------------------------------
+# Browser Caching
+# ----------------------------------------------------------------------
+<IfModule mod_headers.c>
+    # Cache immutable hashed assets from Vite & static media
+    <FilesMatch "\.(js|css|webp|jpg|jpeg|png|gif|svg|woff|woff2|mp4)$">
+        Header set Cache-Control "max-age=31536000, public"
+    </FilesMatch>
+
+    # Do not cache HTML so updates are immediate
+    <FilesMatch "\.(html|htm)$">
+        Header set Cache-Control "no-cache, no-store, must-revalidate"
+        Header set Pragma "no-cache"
+        Header set Expires 0
+    </FilesMatch>
+</IfModule>
