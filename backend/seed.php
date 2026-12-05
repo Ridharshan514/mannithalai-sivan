@@ -10,7 +10,7 @@ require_once __DIR__ . '/db.php';
 if (!function_exists('seedLog')) {
     function seedLog(string $msg): void {
         if (php_sapi_name() === 'cli') {
-            seedLog(rtrim($msg) . "\n");
+            echo rtrim($msg) . "\n";
         }
     }
 }

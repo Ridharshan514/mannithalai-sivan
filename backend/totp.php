@@ -63,6 +63,14 @@ class TOTP {
     }
 
     /**
+     * Get QR code image URL encoding the otpauth:// provisioning URI
+     */
+    public static function getQRCodeUrl(string $user, string $secret, string $issuer = 'Manniththalai Sivan Kovil'): string {
+        $otpAuthUrl = self::getOtpAuthUrl($user, $secret, $issuer);
+        return 'https://api.qrserver.com/v1/create-qr-code/?size=160x160&ecc=M&data=' . rawurlencode($otpAuthUrl);
+    }
+
+    /**
      * Base32 decode helper
      */
     private static function base32Decode(string $secret): string {
