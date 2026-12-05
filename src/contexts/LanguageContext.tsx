@@ -46,6 +46,59 @@ export interface NavMenuItem {
     is_visible: number | boolean;
 }
 
+export interface GalleryAlbumItem {
+    slug: string;
+    title_en: string;
+    title_ta: string;
+    desc_en?: string;
+    desc_ta?: string;
+    cover_image?: string;
+    sort_order?: number;
+}
+
+export interface GalleryMediaItem {
+    id: number;
+    album_slug: string;
+    file_path: string;
+    thumb_path: string;
+    title_en?: string;
+    title_ta?: string;
+    alt_text?: string;
+    aspect_ratio?: string;
+    is_featured?: number | boolean;
+    sort_order?: number;
+}
+
+export interface TempleEvent {
+    id: number;
+    title_en: string;
+    title_ta: string;
+    event_date: string;
+    description_en?: string;
+    description_ta?: string;
+    image_url?: string;
+    video_url?: string;
+    is_active?: number | boolean;
+    sort_order?: number;
+}
+
+export interface BlogPostSummary {
+    id: number;
+    slug: string;
+    title_en: string;
+    title_ta?: string;
+    excerpt_en?: string;
+    excerpt_ta?: string;
+    content_en?: string;
+    content_ta?: string;
+    featured_image?: string;
+    category?: string;
+    author_en?: string;
+    author_ta?: string;
+    read_time_min?: number;
+    published_at?: string;
+}
+
 export interface SiteData {
     version?: number;
     settings: SiteSettings;
@@ -53,11 +106,11 @@ export interface SiteData {
     navigation: NavMenuItem[];
     seo: Record<string, { title: string; description: string; keywords?: string; ogImage?: string }>;
     gallery: {
-        albums: any[];
-        items: any[];
+        albums: GalleryAlbumItem[];
+        items: GalleryMediaItem[];
     };
-    events: any[];
-    recent_blog: any[];
+    events: TempleEvent[];
+    recent_blog: BlogPostSummary[];
 }
 
 interface LanguageContextType {
@@ -138,7 +191,7 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         }
 
         // 2. Fall back to bundled static dictionary
-        const staticDict = (staticTranslations[language] as any) || {};
+        const staticDict = (staticTranslations[language] as Record<string, string>) || {};
         if (staticDict[key]) {
             return staticDict[key];
         }
