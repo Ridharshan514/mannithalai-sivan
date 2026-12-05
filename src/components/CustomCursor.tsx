@@ -7,14 +7,11 @@ const CustomCursor = () => {
     const [isTouchDevice, setIsTouchDevice] = useState(false);
 
     useEffect(() => {
-        // Check if it's a touch device
-        const checkTouch = () => {
-            setIsTouchDevice('ontouchstart' in window || navigator.maxTouchPoints > 0);
-        };
-        
-        checkTouch();
+        // Check if it's a touch device synchronously before binding mouse listeners
+        const isTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+        setIsTouchDevice(isTouch);
 
-        if (isTouchDevice) return;
+        if (isTouch) return;
 
         const updateMousePosition = (e: MouseEvent) => {
             setMousePosition({ x: e.clientX, y: e.clientY });
