@@ -30,8 +30,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $error = 'New passwords do not match.';
             } else {
                 $newHash = password_hash($newPass, PASSWORD_DEFAULT);
-                $now = date('Y-m-d H:i:s');
-                Database::execute("UPDATE admin_users SET password_hash = ?, updated_at = ? WHERE id = ?", [$newHash, $now, $userId]);
+                Database::execute("UPDATE admin_users SET password_hash = ? WHERE id = ?", [$newHash, $userId]);
                 Auth::logActivity($userId, 'password_changed', 'Admin password changed successfully');
                 $message = 'Password changed successfully!';
                 $user = Database::fetchOne("SELECT * FROM admin_users WHERE id = ?", [$userId]);
@@ -45,8 +44,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             } elseif (!TOTP::verifyCode($tempSecret, $totpCode)) {
                 $error = 'Invalid 6-digit verification code. Please make sure your device clock is accurate and try again.';
             } else {
-                $now = date('Y-m-d H:i:s');
-                Database::execute("UPDATE admin_users SET totp_secret = ?, totp_enabled = 1, updated_at = ? WHERE id = ?", [$tempSecret, $now, $userId]);
+                Database::execute("UPDATE admin_users SET totp_secret = ?, totp_enabled = 1 WHERE id = ?", [$tempSecret, $userId]);
                 Auth::logActivity($userId, '2fa_enabled', 'Two-factor authentication enabled');
                 $message = 'Two-Factor Authentication (2FA) is now active! Your account is protected.';
                 $user = Database::fetchOne("SELECT * FROM admin_users WHERE id = ?", [$userId]);
@@ -56,8 +54,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (!password_verify($passConfirm, $user['password_hash'])) {
                 $error = 'Password verification failed. 2FA was not disabled.';
             } else {
-                $now = date('Y-m-d H:i:s');
-                Database::execute("UPDATE admin_users SET totp_secret = NULL, totp_enabled = 0, updated_at = ? WHERE id = ?", [$now, $userId]);
+                Database::execute("UPDATE admin_users SET totp_secret = NULL, totp_enabled = 0 WHERE id = ?", [$userId]);
                 Auth::logActivity($userId, '2fa_disabled', 'Two-factor authentication disabled');
                 $message = 'Two-Factor Authentication disabled.';
                 $user = Database::fetchOne("SELECT * FROM admin_users WHERE id = ?", [$userId]);
