@@ -413,7 +413,7 @@ const Blog = () => {
 
   const combinedArticles = useMemo(() => {
     if (!recentBlog || recentBlog.length === 0) return articles;
-    const dbFormatted = recentBlog.map((p: any, idx: number) => ({
+    const dbFormatted = recentBlog.map((p, idx: number) => ({
       id: p.id || idx + 100,
       titleEn: p.title_en,
       titleTa: p.title_ta || p.title_en,
