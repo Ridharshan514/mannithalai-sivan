@@ -5,7 +5,16 @@
  */
 
 header('Content-Type: application/json; charset=UTF-8');
-header('Access-Control-Allow-Origin: *');
+header('Vary: Origin');
+
+$allowedOrigins = array_filter(array_map('trim', explode(',', getenv('CORS_ALLOWED_ORIGIN') ?: 'https://manniththalaisivan.com,https://www.manniththalaisivan.com')));
+$requestOrigin = $_SERVER['HTTP_ORIGIN'] ?? '';
+if ($requestOrigin !== '') {
+    $isLocalDev = (bool)preg_match('#^https?://(localhost|127\.0\.0\.1)(:\d+)?$#', $requestOrigin);
+    if (in_array($requestOrigin, $allowedOrigins, true) || $isLocalDev) {
+        header('Access-Control-Allow-Origin: ' . $requestOrigin);
+    }
+}
 header('Access-Control-Allow-Methods: GET, OPTIONS');
 header('Cache-Control: public, max-age=60, stale-while-revalidate=300');
 

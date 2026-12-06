@@ -84,7 +84,6 @@ $settings = [
     ['hero_video_url', '/videos/hero-30s.mp4', 'hero'],
     ['hero_video_embed', '', 'hero'],
     ['hero_image_url', '/images/hero-temple.jpg', 'hero'],
-    ['admin_slug', ADMIN_SLUG, 'security'],
     ['social_facebook', 'https://facebook.com', 'social'],
     ['social_youtube', 'https://youtube.com', 'social'],
     ['social_whatsapp', '+94771234567', 'social'],

@@ -224,13 +224,13 @@ $csrf = Auth::csrfToken();
             <!-- Rich Body English -->
             <div class="card">
                 <h3 style="font-size: 15px; font-weight: 600; color: var(--gold-light); margin-bottom: 14px;">Full Article Content (English)</h3>
-                <div id="editor_en"><?= $post['content_en'] ?? '' ?></div>
+                <div id="editor_en"></div>
             </div>
 
             <!-- Rich Body Tamil -->
             <div class="card">
                 <h3 style="font-size: 15px; font-weight: 600; color: var(--gold-light); margin-bottom: 14px;">Full Article Content (Tamil - முழு உரை)</h3>
-                <div id="editor_ta"><?= $post['content_ta'] ?? '' ?></div>
+                <div id="editor_ta"></div>
             </div>
 
             <!-- SEO & Metadata -->
@@ -351,6 +351,12 @@ $csrf = Auth::csrfToken();
         placeholder: 'தமிழில் கட்டுரையை எழுதுங்கள்...',
         modules: { toolbar: toolbarOptions }
     });
+
+    // Hydrate saved HTML safely through Quill's Delta parser to prevent raw DOM XSS
+    var initialContentEn = <?= json_encode($post['content_en'] ?? '', JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
+    var initialContentTa = <?= json_encode($post['content_ta'] ?? '', JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
+    if (initialContentEn) quillEn.clipboard.dangerouslyPasteHTML(initialContentEn);
+    if (initialContentTa) quillTa.clipboard.dangerouslyPasteHTML(initialContentTa);
 
     function submitBlogForm() {
         document.getElementById('content_en_hidden').value = quillEn.root.innerHTML;

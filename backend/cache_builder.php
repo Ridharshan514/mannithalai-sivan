@@ -18,8 +18,10 @@ class CacheBuilder {
             $taDict[$row['key_name']] = $row['text_ta'];
         }
 
-        // 2. Site settings
-        $settingRows = Database::fetchAll("SELECT setting_key, setting_value FROM site_settings");
+        // 2. Site settings (explicitly exclude security-sensitive keys such as admin_slug)
+        $settingRows = Database::fetchAll(
+            "SELECT setting_key, setting_value FROM site_settings WHERE setting_group != 'security' AND setting_key != 'admin_slug'"
+        );
         $settings = [];
         foreach ($settingRows as $r) {
             $settings[$r['setting_key']] = $r['setting_value'];
