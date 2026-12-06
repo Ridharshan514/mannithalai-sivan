@@ -7,85 +7,90 @@ $message = '';
 $error = '';
 $csrf = Auth::csrfToken();
 
-// Handle Export Actions (before headers sent)
-if (isset($_GET['download'])) {
-    $type = $_GET['download'];
+// Handle POST Export Actions with CSRF protection (before headers sent)
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && in_array($_POST['action'], ['download_sql', 'download_media'], true)) {
+    $token = $_POST['csrf_token'] ?? '';
+    if (!Auth::verifyCsrf($token)) {
+        $error = 'Security session expired. Please reload and try again.';
+    } else {
+        $type = $_POST['action'] === 'download_sql' ? 'sql' : 'media';
 
-    if ($type === 'sql') {
-        // SQL Database Dump
-        $tables = ['admin_users', 'site_settings', 'translations', 'page_sections', 'blog_posts', 'events', 'gallery_albums', 'gallery_items', 'seo_pages', 'navigation_menu', 'activity_logs'];
-        
-        $sqlDump = "-- Manniththalai Sivan Kovil CMS — Database Backup\n";
-        $sqlDump .= "-- Generated: " . date('Y-m-d H:i:s') . "\n\n";
-        $sqlDump .= "SET FOREIGN_KEY_CHECKS = 0;\n\n";
+        if ($type === 'sql') {
+            // SQL Database Dump
+            $tables = ['admin_users', 'site_settings', 'translations', 'page_sections', 'blog_posts', 'events', 'gallery_albums', 'gallery_items', 'seo_pages', 'navigation_menu', 'activity_logs'];
+            
+            $sqlDump = "-- Manniththalai Sivan Kovil CMS — Database Backup\n";
+            $sqlDump .= "-- Generated: " . date('Y-m-d H:i:s') . "\n\n";
+            $sqlDump .= "SET FOREIGN_KEY_CHECKS = 0;\n\n";
 
-        foreach ($tables as $table) {
-            try {
-                $rows = Database::fetchAll("SELECT * FROM `{$table}`");
-                $sqlDump .= "-- --------------------------------------------------------\n";
-                $sqlDump .= "-- Table: `{$table}` (" . count($rows) . " rows)\n";
-                $sqlDump .= "-- --------------------------------------------------------\n";
+            foreach ($tables as $table) {
+                try {
+                    $rows = Database::fetchAll("SELECT * FROM `{$table}`");
+                    $sqlDump .= "-- --------------------------------------------------------\n";
+                    $sqlDump .= "-- Table: `{$table}` (" . count($rows) . " rows)\n";
+                    $sqlDump .= "-- --------------------------------------------------------\n";
 
-                foreach ($rows as $row) {
-                    $keys = array_keys($row);
-                    $escapedKeys = array_map(function($k) { return "`{$k}`"; }, $keys);
-                    $escapedVals = array_map(function($val) {
-                        if ($val === null) return 'NULL';
-                        return Database::getConnection()->quote($val);
-                    }, array_values($row));
+                    foreach ($rows as $row) {
+                        $keys = array_keys($row);
+                        $escapedKeys = array_map(function($k) { return "`{$k}`"; }, $keys);
+                        $escapedVals = array_map(function($val) {
+                            if ($val === null) return 'NULL';
+                            return Database::getConnection()->quote($val);
+                        }, array_values($row));
 
-                    $sqlDump .= "INSERT INTO `{$table}` (" . implode(', ', $escapedKeys) . ") VALUES (" . implode(', ', $escapedVals) . ");\n";
+                        $sqlDump .= "INSERT INTO `{$table}` (" . implode(', ', $escapedKeys) . ") VALUES (" . implode(', ', $escapedVals) . ");\n";
+                    }
+                    $sqlDump .= "\n";
+                } catch (Exception $e) {
+                    // Table may not exist or error
                 }
-                $sqlDump .= "\n";
-            } catch (Exception $e) {
-                // Table may not exist or error
             }
-        }
 
-        $sqlDump .= "SET FOREIGN_KEY_CHECKS = 1;\n";
+            $sqlDump .= "SET FOREIGN_KEY_CHECKS = 1;\n";
 
-        Auth::logActivity($_SESSION['kovil_admin_id'], 'backup_sql', 'Downloaded SQL database dump');
+            Auth::logActivity($_SESSION['kovil_admin_id'], 'backup_sql', 'Downloaded SQL database dump');
 
-        header('Content-Type: application/sql');
-        header('Content-Disposition: attachment; filename="kovil_db_backup_' . date('Ymd_His') . '.sql"');
-        header('Content-Length: ' . strlen($sqlDump));
-        echo $sqlDump;
-        exit;
-    } elseif ($type === 'media') {
-        // Media Uploads Zip
-        if (!class_exists('ZipArchive')) {
-            die('ZipArchive PHP extension is not enabled on this server.');
-        }
+            header('Content-Type: application/sql');
+            header('Content-Disposition: attachment; filename="kovil_db_backup_' . date('Ymd_His') . '.sql"');
+            header('Content-Length: ' . strlen($sqlDump));
+            echo $sqlDump;
+            exit;
+        } elseif ($type === 'media') {
+            // Media Uploads Zip
+            if (!class_exists('ZipArchive')) {
+                die('ZipArchive PHP extension is not enabled on this server.');
+            }
 
-        $zip = new ZipArchive();
-        $zipFile = sys_get_temp_dir() . '/kovil_media_' . date('Ymd_His') . '.zip';
+            $zip = new ZipArchive();
+            $zipFile = sys_get_temp_dir() . '/kovil_media_' . date('Ymd_His') . '.zip';
 
-        if ($zip->open($zipFile, ZipArchive::CREATE | ZipArchive::OVERWRITE) === true) {
-            $uploadsDir = UPLOADS_DIR;
-            if (is_dir($uploadsDir)) {
-                $files = new RecursiveIteratorIterator(
-                    new RecursiveDirectoryIterator($uploadsDir, RecursiveDirectoryIterator::SKIP_DOTS),
-                    RecursiveIteratorIterator::LEAVES_ONLY
-                );
+            if ($zip->open($zipFile, ZipArchive::CREATE | ZipArchive::OVERWRITE) === true) {
+                $uploadsDir = UPLOADS_DIR;
+                if (is_dir($uploadsDir)) {
+                    $files = new RecursiveIteratorIterator(
+                        new RecursiveDirectoryIterator($uploadsDir, RecursiveDirectoryIterator::SKIP_DOTS),
+                        RecursiveIteratorIterator::LEAVES_ONLY
+                    );
 
-                foreach ($files as $name => $file) {
-                    if (!$file->isDir()) {
-                        $filePath = $file->getRealPath();
-                        $relativePath = substr($filePath, strlen($uploadsDir) + 1);
-                        $zip->addFile($filePath, $relativePath);
+                    foreach ($files as $name => $file) {
+                        if (!$file->isDir()) {
+                            $filePath = $file->getRealPath();
+                            $relativePath = substr($filePath, strlen($uploadsDir) + 1);
+                            $zip->addFile($filePath, $relativePath);
+                        }
                     }
                 }
+                $zip->close();
+
+                Auth::logActivity($_SESSION['kovil_admin_id'], 'backup_media', 'Downloaded media zip archive');
+
+                header('Content-Type: application/zip');
+                header('Content-Disposition: attachment; filename="kovil_media_backup_' . date('Ymd_His') . '.zip"');
+                header('Content-Length: ' . filesize($zipFile));
+                readfile($zipFile);
+                @unlink($zipFile);
+                exit;
             }
-            $zip->close();
-
-            Auth::logActivity($_SESSION['kovil_admin_id'], 'backup_media', 'Downloaded media zip archive');
-
-            header('Content-Type: application/zip');
-            header('Content-Disposition: attachment; filename="kovil_media_backup_' . date('Ymd_His') . '.zip"');
-            header('Content-Length: ' . filesize($zipFile));
-            readfile($zipFile);
-            @unlink($zipFile);
-            exit;
         }
     }
 }
@@ -151,9 +156,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
                     <strong style="color: #fff; font-size: 14px; display: block;">Database SQL Dump</strong>
                     <span style="font-size: 12px; color: var(--text-muted);">All translations, blog posts, events, albums &amp; settings</span>
                 </div>
-                <a href="backup.php?download=sql" class="btn btn-primary" style="padding: 8px 16px;">
-                    <i data-lucide="database"></i> Download .sql
-                </a>
+                <form method="POST" action="backup.php" style="margin: 0;">
+                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrf) ?>">
+                    <input type="hidden" name="action" value="download_sql">
+                    <button type="submit" class="btn btn-primary" style="padding: 8px 16px;">
+                        <i data-lucide="database"></i> Download .sql
+                    </button>
+                </form>
             </div>
 
             <div style="display: flex; justify-content: space-between; align-items: center; padding: 14px; background: rgba(255,255,255,0.02); border: 1px solid var(--border-color); border-radius: var(--radius-sm);">
@@ -161,9 +170,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
                     <strong style="color: #fff; font-size: 14px; display: block;">Media Uploads Archive</strong>
                     <span style="font-size: 12px; color: var(--text-muted);">All uploaded photos, posters, and WebP media in a .zip</span>
                 </div>
-                <a href="backup.php?download=media" class="btn btn-secondary" style="padding: 8px 16px;">
-                    <i data-lucide="archive"></i> Download .zip
-                </a>
+                <form method="POST" action="backup.php" style="margin: 0;">
+                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrf) ?>">
+                    <input type="hidden" name="action" value="download_media">
+                    <button type="submit" class="btn btn-secondary" style="padding: 8px 16px;">
+                        <i data-lucide="archive"></i> Download .zip
+                    </button>
+                </form>
             </div>
         </div>
     </div>
