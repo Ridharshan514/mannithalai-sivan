@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 /**
  * Pure PHP RFC 6238 TOTP (Time-based One-Time Password) Implementation
  * Compatible with Google Authenticator, Microsoft Authenticator, Apple Passwords, etc.
@@ -60,14 +60,6 @@ class TOTP {
                '?secret=' . $secret .
                '&issuer=' . rawurlencode($issuer) .
                '&algorithm=SHA1&digits=6&period=30';
-    }
-
-    /**
-     * Get QR code image URL encoding the otpauth:// provisioning URI
-     */
-    public static function getQRCodeUrl(string $user, string $secret, string $issuer = 'Manniththalai Sivan Kovil'): string {
-        $otpAuthUrl = self::getOtpAuthUrl($user, $secret, $issuer);
-        return 'https://api.qrserver.com/v1/create-qr-code/?size=160x160&ecc=M&data=' . rawurlencode($otpAuthUrl);
     }
 
     /**

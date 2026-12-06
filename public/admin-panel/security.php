@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 $pageTitle = 'Security & Two-Factor Auth';
 require_once __DIR__ . '/header.php';
 require_once BACKEND_DIR . '/totp.php';
@@ -66,11 +66,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 // Generate new TOTP setup parameters if 2FA is not yet active
 $has2fa = !empty($user['totp_enabled']) && !empty($user['totp_secret']);
 $freshSecret = '';
-$qrUrl = '';
+$otpAuthUrl = '';
 
 if (!$has2fa) {
     $freshSecret = TOTP::generateSecret();
-    $qrUrl = TOTP::getQRCodeUrl($user['username'], $freshSecret);
+    $otpAuthUrl = TOTP::getOtpAuthUrl($user['username'], $freshSecret);
 }
 
 // Recent security activity logs
@@ -111,7 +111,7 @@ $securityLogs = Database::fetchAll("SELECT * FROM activity_logs ORDER BY created
         <?php if ($has2fa): ?>
             <div style="background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.2); padding: 16px; border-radius: var(--radius-sm); margin-bottom: 20px;">
                 <p style="font-size: 14px; color: #34d399; margin: 0 0 8px; font-weight: 500;">
-                    ✓ Your account is securely locked with Google Authenticator / 2FA.
+                    âœ“ Your account is securely locked with Google Authenticator / 2FA.
                 </p>
                 <p style="font-size: 12px; color: var(--text-muted); margin: 0;">
                     A 6-digit dynamic code is required every time you sign in to this admin portal.
@@ -136,18 +136,17 @@ $securityLogs = Database::fetchAll("SELECT * FROM activity_logs ORDER BY created
                 Protect the Kovil control panel from brute-force attacks and unauthorized access by pairing with Google Authenticator or Microsoft Authenticator.
             </p>
 
-            <div style="display: flex; gap: 20px; align-items: center; background: rgba(0,0,0,0.3); padding: 16px; border-radius: var(--radius-sm); margin-bottom: 20px;">
-                <img src="<?= htmlspecialchars($qrUrl) ?>" alt="2FA QR Code" style="width: 140px; height: 140px; border-radius: 8px; background: #fff; padding: 6px; flex-shrink: 0;">
-                <div>
-                    <strong style="display: block; font-size: 13px; color: #fff; margin-bottom: 6px;">1. Scan QR Code</strong>
-                    <span style="font-size: 12px; color: var(--text-muted); display: block; margin-bottom: 10px;">
-                        Open Google Authenticator on your phone, tap "+", and scan this QR code.
-                    </span>
-                    <strong style="display: block; font-size: 11px; color: var(--text-muted);">Or enter key manually:</strong>
-                    <code style="display: block; background: #000; padding: 4px 8px; border-radius: 4px; color: var(--gold-light); font-size: 12px; word-break: break-all; margin-top: 4px;">
-                        <?= htmlspecialchars($freshSecret) ?>
-                    </code>
-                </div>
+            <div style="background: rgba(0,0,0,0.3); padding: 16px; border-radius: var(--radius-sm); margin-bottom: 20px;">
+                <strong style="display: block; font-size: 13px; color: #fff; margin-bottom: 6px;">1. Add Account to Authenticator App</strong>
+                <span style="font-size: 12px; color: var(--text-muted); display: block; margin-bottom: 10px;">
+                    Open Google Authenticator, Microsoft Authenticator, or Apple Passwords and enter this secret key manually (never sent to any third-party QR service):
+                </span>
+                <code style="display: block; background: #000; padding: 8px 10px; border-radius: 4px; color: var(--gold-light); font-size: 13px; letter-spacing: 2px; word-break: break-all; margin-bottom: 10px;">
+                    <?= htmlspecialchars($freshSecret) ?>
+                </code>
+                <a href="<?= htmlspecialchars($otpAuthUrl) ?>" style="font-size: 12px; color: var(--gold-primary); text-decoration: underline;">
+                    Open directly in authenticator app (otpauth://)
+                </a>
             </div>
 
             <form method="POST" action="security.php">
